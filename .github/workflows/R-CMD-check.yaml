@@ -19,6 +19,7 @@ jobs:
       matrix:
         config:
           - {os: ubuntu-latest, r: 'release'}
+          - {os: ubuntu-latest, r: 'oldrel-1'}
           - {os: windows-latest, r: 'release'}
           - {os: macos-latest, r: 'release'}
           - {os: ubuntu-24.04, r: 'devel'}
@@ -91,4 +92,46 @@ jobs:
           build_args: 'character()'
           error-on: '"warning"'
           upload-results: 'true'
+          upload-snapshots: false
+
+  minimum-httr2:
+    runs-on: ubuntu-latest
+    name: ubuntu-latest (httr2 1.0.4)
+    env:
+      R_KEEP_PKG_SOURCE: yes
+    steps:
+      - uses: actions/checkout@v5
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck, any::remotes
+          needs: check
+      - name: Install minimum declared httr2 (1.0.4)
+        shell: Rscript {0}
+        run: |
+          remotes::install_version(
+            "httr2",
+            version = "1.0.4",
+            repos = "https://cloud.r-project.org",
+            upgrade = "never"
+          )
+          stopifnot(packageVersion("httr2") == "1.0.4")
+      - name: Verify offline mocked tests against httr2 1.0.4
+        shell: Rscript {0}
+        run: |
+          Sys.unsetenv("TUIK_SDMX_API_KEY")
+          for (f in c("curl_fetch_memory", "curl_fetch_disk",
+                      "curl_fetch_stream", "multi_run")) {
+            trace(f,
+              tracer = quote(stop("Unexpected network call in offline tests")),
+              print = FALSE, where = asNamespace("curl"))
+          }
+          testthat::test_local(".", reporter = "check")
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--no-manual")'
           upload-snapshots: false

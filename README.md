@@ -64,6 +64,14 @@ library(tuiksdmx)
 
 For contributors working from a local source checkout, `devtools::load_all()` is also available.
 
+### Windows binary workaround for older R versions
+
+`tuiksdmx` requires `httr2` (`>= 1.0.4`) for `req_retry(..., retry_on_failure = TRUE)`. On Windows with an older R version (such as R 4.3.x), installing a newer `httr2` source release can require building `rlang` from source without a precompiled binary. If you encounter source-compilation errors or an `unused argument (retry_on_failure = TRUE)` error from an older `httr2` installation, install the compatible precompiled `httr2` Windows binary before installing or loading `tuiksdmx`:
+
+```r
+install.packages("httr2", type = "binary")
+```
+
 ## Quick start
 
 ### 1. Configure authentication
@@ -246,7 +254,7 @@ The package does **not** claim support for server-side partial/wildcard SDMX key
 
 ## Development and quality
 
-The project has a `testthat` suite and an automated [R CMD check workflow](https://github.com/MFatihTuzen/tuiksdmx/actions/workflows/R-CMD-check.yaml) covering R release on Ubuntu, Windows and macOS, plus R-devel on Linux. See the [CRAN check results](https://cran.r-project.org/web/checks/check_results_tuiksdmx.html) for the published package and [GitHub Actions](https://github.com/MFatihTuzen/tuiksdmx/actions/workflows/R-CMD-check.yaml) for development checks. These are package checks, not a guarantee of live API availability.
+The project has a `testthat` suite and an automated [R CMD check workflow](https://github.com/MFatihTuzen/tuiksdmx/actions/workflows/R-CMD-check.yaml) covering R release on Ubuntu, Windows and macOS, R oldrel-1 on Ubuntu, R-devel on Linux, and a minimum `httr2` (`1.0.4`) compatibility job. See the [CRAN check results](https://cran.r-project.org/web/checks/check_results_tuiksdmx.html) for the published package and [GitHub Actions](https://github.com/MFatihTuzen/tuiksdmx/actions/workflows/R-CMD-check.yaml) for development checks. These are package checks, not a guarantee of live API availability.
 
 Contributions and reproducible bug reports can be shared through [GitHub Issues](https://github.com/MFatihTuzen/tuiksdmx/issues). **Do not attach credentials, tokens or private session files.**
 
