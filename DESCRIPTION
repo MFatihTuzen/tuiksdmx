@@ -21,17 +21,17 @@ Depends:
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
-    httr2,
-    xml2,
-    dplyr,
-    purrr,
-    tibble,
-    readr,
-    rlang,
-    digest
+    httr2 (>= 1.0.4),
+    xml2 (>= 1.0.0),
+    dplyr (>= 1.0.0),
+    purrr (>= 0.2.3),
+    tibble (>= 2.0.0),
+    readr (>= 2.0.0),
+    rlang (>= 0.3.0),
+    digest (>= 0.4.0)
 Suggests:
     testthat (>= 3.1.7),
-    withr,
+    withr (>= 2.3.0),
     knitr,
     rmarkdown
 VignetteBuilder: knitr

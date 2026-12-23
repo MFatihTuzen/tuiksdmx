@@ -50,6 +50,15 @@ remotes::install_github("MFatihTuzen/tuiksdmx")
 If you are developing from a locally checked-out package directory, you can
 instead use `devtools::load_all()` or `pak::local_install(".")`.
 
+On Windows with an older R version (such as R 4.3.x), installing `httr2` from
+source can require newer compiled dependencies such as `rlang`. If installation
+prompts for source compilation or fails with `unused argument (retry_on_failure = TRUE)`,
+install the precompiled `httr2` Windows binary first (`tuiksdmx` requires `httr2 >= 1.0.4`):
+
+```{r install-windows-binary}
+install.packages("httr2", type = "binary")
+```
+
 The API service requires credentials. The package supports **three methods**;
 `.Renviron` is recommended for routine use but is **not mandatory**.
 

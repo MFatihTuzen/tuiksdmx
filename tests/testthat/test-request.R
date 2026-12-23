@@ -537,3 +537,171 @@ test_that("tuik_probe refreshes the selected token after HTTP 401", {
     "TOKEN_B"
   )
 })
+
+
+# ------------------------------------------------------------
+# Request construction and retry configuration
+# ------------------------------------------------------------
+
+test_that("tuik_build_request builds URL, query, headers, and timeout", {
+
+  local_request_auth_cache()
+
+  set_request_test_token(
+    "TEST_KEY_REQ",
+    "FAKE_BEARER_TOKEN"
+  )
+
+  req <- tuik_build_request(
+    path = "dataflow/TR/all/latest",
+    query = list(startPeriod = "2026-01", endPeriod = "2026-03"),
+    accept = "application/vnd.sdmx.data+csv;version=2.0",
+    api_key = "TEST_KEY_REQ"
+  )
+
+  expect_s3_class(req, "httr2_request")
+  expect_identical(
+    req$url,
+    paste0(
+      "https://nsiws.tuik.gov.tr/rest/dataflow/TR/all/latest",
+      "?startPeriod=2026-01&endPeriod=2026-03"
+    )
+  )
+  expect_true("Authorization" %in% names(req$headers))
+  expect_identical(
+    req$headers$Accept,
+    "application/vnd.sdmx.data+csv;version=2.0"
+  )
+  expect_identical(req$options$timeout_ms, 30000)
+})
+
+
+test_that("tuik_perform configures retry_on_failure and max_tries by default", {
+
+  local_request_auth_cache()
+
+  set_request_test_token(
+    "TEST_KEY_RETRY",
+    "FAKE_BEARER_TOKEN"
+  )
+
+  captured_req <- NULL
+
+  httr2::local_mocked_responses(
+    function(req) {
+      captured_req <<- req
+      httr2::response(status_code = 200)
+    }
+  )
+
+  resp <- tuik_perform(
+    path = "dataflow/TR/all/latest",
+    timeout = 45,
+    api_key = "TEST_KEY_RETRY"
+  )
+
+  expect_equal(httr2::resp_status(resp), 200L)
+  expect_s3_class(captured_req, "httr2_request")
+  expect_identical(
+    captured_req$url,
+    "https://nsiws.tuik.gov.tr/rest/dataflow/TR/all/latest"
+  )
+  expect_true("Authorization" %in% names(captured_req$headers))
+  expect_identical(captured_req$options$timeout_ms, 45000)
+  expect_equal(captured_req$policies$retry_max_tries, 3)
+  expect_true(isTRUE(captured_req$policies$retry_on_failure))
+})
+
+
+test_that("tuik_perform with max_tries = 1 disables retries cleanly", {
+
+  local_request_auth_cache()
+
+  set_request_test_token(
+    "TEST_KEY_NO_RETRY",
+    "FAKE_BEARER_TOKEN"
+  )
+
+  attempts <- 0L
+
+  httr2::local_mocked_responses(
+    function(req) {
+      attempts <<- attempts + 1L
+      httr2::response(status_code = 503)
+    }
+  )
+
+  expect_error(
+    tuik_perform(
+      path = "test",
+      max_tries = 1,
+      api_key = "TEST_KEY_NO_RETRY"
+    ),
+    "HTTP status: 503",
+    fixed = TRUE
+  )
+
+  expect_identical(attempts, 1L)
+
+  expect_error(
+    tuik_perform(
+      path = "test",
+      max_tries = 0,
+      api_key = "TEST_KEY_NO_RETRY"
+    ),
+    "positive whole number",
+    fixed = TRUE
+  )
+
+  expect_error(
+    tuik_perform(
+      path = "test",
+      max_tries = 1.5,
+      api_key = "TEST_KEY_NO_RETRY"
+    ),
+    "positive whole number",
+    fixed = TRUE
+  )
+
+  expect_error(
+    tuik_perform(
+      path = "test",
+      max_tries = Inf,
+      api_key = "TEST_KEY_NO_RETRY"
+    ),
+    "positive whole number",
+    fixed = TRUE
+  )
+})
+
+
+test_that("tuik_probe configures retry_on_failure and max_tries", {
+
+  local_request_auth_cache()
+
+  set_request_test_token(
+    "TEST_KEY_PROBE",
+    "FAKE_BEARER_TOKEN"
+  )
+
+  captured_req <- NULL
+
+  httr2::local_mocked_responses(
+    function(req) {
+      captured_req <<- req
+      httr2::response(status_code = 404)
+    }
+  )
+
+  resp <- tuik_probe(
+    path = "data/DF_TEST/all",
+    timeout = 50,
+    api_key = "TEST_KEY_PROBE"
+  )
+
+  expect_equal(httr2::resp_status(resp), 404L)
+  expect_s3_class(captured_req, "httr2_request")
+  expect_identical(captured_req$options$timeout_ms, 50000)
+  expect_equal(captured_req$policies$retry_max_tries, 3)
+  expect_true(isTRUE(captured_req$policies$retry_on_failure))
+})

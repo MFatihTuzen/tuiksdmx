@@ -192,6 +192,8 @@ test_that("authentication errors do not echo response headers", {
 
 test_that("valid token response is parsed", {
 
+  captured_req <- NULL
+
   mock_response <- httr2::response(
     status_code = 200,
     headers = list(
@@ -203,7 +205,10 @@ test_that("valid token response is parsed", {
   )
 
   httr2::local_mocked_responses(
-    function(req) mock_response
+    function(req) {
+      captured_req <<- req
+      mock_response
+    }
   )
 
   result <- tuik_get_access_token(
@@ -214,6 +219,11 @@ test_that("valid token response is parsed", {
     result,
     "TEST_ACCESS_TOKEN"
   )
+
+  expect_s3_class(captured_req, "httr2_request")
+  expect_identical(captured_req$options$timeout_ms, 30000)
+  expect_equal(captured_req$policies$retry_max_tries, 3)
+  expect_true(isTRUE(captured_req$policies$retry_on_failure))
 })
 
 

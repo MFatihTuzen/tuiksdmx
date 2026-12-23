@@ -142,6 +142,20 @@ tuik_perform <- function(
   # Resolve once so that both attempts use the same credential.
   api_key <- tuik_resolve_api_key(api_key)
 
+  if (
+    !is.numeric(max_tries) ||
+    length(max_tries) != 1L ||
+    is.na(max_tries) ||
+    !is.finite(max_tries) ||
+    max_tries < 1 ||
+    max_tries != floor(max_tries)
+  ) {
+    stop(
+      "`max_tries` must be a positive whole number.",
+      call. = FALSE
+    )
+  }
+
   perform_once <- function() {
 
     req <- tuik_build_request(
@@ -152,11 +166,19 @@ tuik_perform <- function(
     ) |>
       httr2::req_timeout(
         seconds = timeout
-      ) |>
-      httr2::req_retry(
-        max_tries = max_tries,
-        retry_on_failure = TRUE
-      ) |>
+      )
+
+    # httr2 1.0.4-1.0.7 require max_tries >= 2 in req_retry(); omit retry
+    # configuration when max_tries == 1 so retries stay disabled cleanly.
+    if (max_tries > 1) {
+      req <- req |>
+        httr2::req_retry(
+          max_tries = max_tries,
+          retry_on_failure = TRUE
+        )
+    }
+
+    req <- req |>
       httr2::req_error(
         is_error = function(resp) FALSE
       )
